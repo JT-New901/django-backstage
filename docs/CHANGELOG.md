@@ -1,5 +1,9 @@
 # Backstage docs changelog
 
+## 0.1.2
+
+- **Singleton-child hidden-FK auto-fill:** `get_singleton_parent_for_child()` resolver + `BackstageModelAdmin.save_model` auto-assigns `get_or_create(pk=1)` for standalone child Adds with `hide_parent_fk_on_child` and a singleton parent. Never overwrites an explicit FK. Custom `save_model` overrides must call `super()`.
+
 ## 2026-11-11 (TinyMCE upload in package)
 
 - **`backstage.tinymce_upload`:** staff-only image upload view; `backstage.tinymce_urls` optional include; static `admin/tinymce_upload.js` in package.

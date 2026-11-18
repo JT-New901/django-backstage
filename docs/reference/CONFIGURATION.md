@@ -91,6 +91,7 @@ Each entry is a dict. Required: `parent`, `child` (model class names). Common op
 | `fk` | FK field name on child when ambiguous |
 | `fields`, `ordering` | Hub/tabular column config |
 | `standalone_child` | Allow child changelist outside parent |
+| `hide_parent_fk_on_child` | Hide parent FK on standalone child form; when the parent is a singleton, `BackstageModelAdmin.save_model` auto-assigns `get_or_create(pk=1)` |
 | `primary_tab_slug` | Slug of parent fieldset tab where hub inline is anchored (merged tab bar) |
 | `help_text`, `add_label`, `changelist_label` | Hub inline copy |
 | `inline_class` | Dotted path escape hatch for custom inline class |

@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+from typing import Any
+
+from django.db import models, transaction
+from django.http import HttpRequest
+
 from backstage.admin import ModelAdmin
 from backstage.branding import resolve_site_url
 from backstage.contrib.inlines.admin import StackedInline, TabularInline
@@ -17,6 +22,35 @@ class BackstageModelAdmin(EditorMetadataMixin, RichTextAdminMixin, ModelAdmin):
     changelist_row_edit = True
     changelist_row_delete = True
     changelist_editable_ux = True
+
+    def _ensure_hidden_singleton_parent(self, obj: models.Model) -> None:
+        """Auto-assign the hidden singleton parent for standalone child adds.
+
+        Respects ``hide_parent_fk_on_child`` INLINE_RELATIONS: when the child
+        form excludes the parent FK, a standalone Add would otherwise save
+        ``<fk>_id=None`` and raise ``IntegrityError``. Never overwrites an
+        explicitly set FK (e.g. inline saves).
+        """
+        from backstage.registry.relations import get_singleton_parent_for_child
+
+        resolved = get_singleton_parent_for_child(self.model)
+        if resolved is None:
+            return
+        parent_model, fk_name = resolved
+        try:
+            fk_field = self.model._meta.get_field(fk_name)
+            attname = fk_field.get_attname()
+        except Exception:
+            attname = f"{fk_name}_id"
+        if getattr(obj, attname, None) is not None:
+            return
+        with transaction.atomic():
+            parent, _ = parent_model._default_manager.get_or_create(pk=1)
+            setattr(obj, fk_name, parent)
+
+    def save_model(self, request: HttpRequest, obj: models.Model, form: Any, change: Any) -> None:
+        self._ensure_hidden_singleton_parent(obj)
+        super().save_model(request, obj, form, change)
 
     def preview_route(self, obj) -> str | None:
         return resolve_preview_route(obj)

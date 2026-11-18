@@ -101,6 +101,8 @@ Declare parent → child edges in `BACKSTAGE["INLINE_RELATIONS"]` (export a list
 
 Set **`primary_tab_slug`** on a hub entry to anchor the hub panel on a parent fieldset tab (same tab bar as `classes: ["tab"]` fieldsets). See [reference/CONFIGURATION.md](reference/CONFIGURATION.md).
 
+Set **`hide_parent_fk_on_child`** on a standalone-child entry to hide the parent FK on the child Add form. When the parent inherits `SingletonModel`, `BackstageModelAdmin.save_model` auto-assigns `get_or_create(pk=1)` so standalone Adds never hit `<fk>_id IS NULL` `IntegrityError`; an explicitly set FK is never overwritten. Custom `save_model` overrides must call `super().save_model()` to keep the auto-fill.
+
 ### Admin activity log
 
 The package registers **Admin activity** (read-only changelist over Django admin `LogEntry` rows) and enriches the dashboard **Recent activity** widget.

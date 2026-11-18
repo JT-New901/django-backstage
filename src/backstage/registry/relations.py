@@ -157,6 +157,59 @@ def _relation_key(parent_name: str, child_name: str) -> tuple[str, str]:
     return (str(parent_name), str(child_name))
 
 
+def _inherits_singleton(model: type[models.Model]) -> bool:
+    return any(base.__name__ == "SingletonModel" for base in model.__mro__)
+
+
+def get_singleton_parent_for_child(
+    child_model: type[models.Model],
+) -> tuple[type[models.Model], str] | None:
+    """Resolve the hidden singleton parent for a standalone child model.
+
+    Reads ``BACKSTAGE["INLINE_RELATIONS"]`` and returns ``(parent_model, fk_name)``
+    for the first entry matching ``child_model`` with ``hide_parent_fk_on_child``
+    truthy where the parent inherits ``SingletonModel``.
+
+    Returns ``None`` when there is no match, the models cannot be resolved,
+    the FK is ambiguous/missing, or the parent is not a singleton. Never raises
+    for misconfiguration — callers treat ``None`` as "no auto-fill".
+    """
+    from backstage.settings import get_config
+
+    if child_model is None or not hasattr(child_model, "__name__"):
+        return None
+    child_name = child_model.__name__
+    try:
+        entries = get_config().get("INLINE_RELATIONS") or []
+    except Exception:
+        return None
+    if not isinstance(entries, list):
+        return None
+
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        if not entry.get("hide_parent_fk_on_child"):
+            continue
+        entry_child = str(entry.get("child") or "")
+        # Support both "ModelName" and "app_label.ModelName" forms.
+        if entry_child.split(".")[-1] != child_name:
+            continue
+        parent_model = _model_by_name(str(entry.get("parent") or ""))
+        if parent_model is None:
+            continue
+        if parent_model is child_model:
+            continue
+        if not _inherits_singleton(parent_model):
+            continue
+        try:
+            fk_name = _fk_to_parent(child_model, parent_model, entry.get("fk"))
+        except ValueError:
+            continue
+        return (parent_model, fk_name)
+    return None
+
+
 def compile_inline_relations(
     entries: list[dict[str, Any]],
     backstage_config: dict[str, Any] | None = None,
