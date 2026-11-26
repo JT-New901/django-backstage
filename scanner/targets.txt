@@ -1,0 +1,1 @@
+{"alive": 0.7, "family": "top24", "sampled": 30}
